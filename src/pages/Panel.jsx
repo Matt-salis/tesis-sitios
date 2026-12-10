@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fileToCover } from "../lib/image";
+import { mediaUrl } from "../lib/cmsApi";
 import { clearMedia, kindOf, removeBlob, saveBlob } from "../lib/media";
 import { formatDate, plainTitle } from "../lib/format";
 import { useCms } from "../state/store";
@@ -55,20 +56,20 @@ export function Panel() {
     setDraft(null);
   }
 
-  function createSection(event) {
+  async function createSection(event) {
     event.preventDefault();
-    const created = cms.addSection(sectionName, sectionBlurb);
+    const created = await cms.addSection(sectionName, sectionBlurb);
     if (!created) {
       setMessage("Poné un nombre para la sección.");
       return;
     }
     setSectionName("");
     setSectionBlurb("");
-    setMessage("Sección creada. Ya podés cargarle publicaciones.");
+    setMessage("Sección creada. Ya se ve para todos.");
   }
 
-  function removeSection(section) {
-    const removed = cms.deleteSection(section.id);
+  async function removeSection(section) {
+    const removed = await cms.deleteSection(section.id);
     setMessage(
       removed
         ? "Sección borrada."
@@ -90,7 +91,7 @@ export function Panel() {
     const sure = window.confirm(`¿Borrar “${plainTitle(post.title)}”?`);
     if (!sure) return;
     await Promise.all((post.files || []).map((file) => removeBlob(file.id).catch(() => {})));
-    cms.deletePost(post.id);
+    await cms.deletePost(post.id);
     setMessage("Publicación borrada.");
   }
 
@@ -110,7 +111,7 @@ export function Panel() {
     }
   }
 
-  function savePost(event) {
+  async function savePost(event) {
     event.preventDefault();
     if (!draft.title.trim()) {
       setFormError("Poné un título.");
@@ -124,19 +125,31 @@ export function Panel() {
       setFormError("Elegí una sección.");
       return;
     }
-    cms.savePost(draft);
-    setDraft(null);
+    setBusy(true);
     setFormError("");
-    setMessage("Proyecto guardado. Ya se ve en el portfolio.");
+    try {
+      await cms.savePost(draft);
+      setDraft(null);
+      setMessage("Proyecto guardado. Ya se ve para todos.");
+    } catch {
+      setFormError("No se pudo guardar. Intentá de nuevo.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function resetDemo() {
     const sure = window.confirm("Esto borra lo que cargaste y vuelve a las publicaciones de ejemplo.");
     if (!sure) return;
-    await clearMedia().catch(() => {});
-    cms.reset();
-    setDraft(null);
-    setMessage("Volviste al contenido de ejemplo.");
+    setBusy(true);
+    try {
+      await clearMedia().catch(() => {});
+      await cms.reset();
+      setDraft(null);
+      setMessage("Volviste al contenido de ejemplo.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onMedia(event) {
@@ -156,10 +169,10 @@ export function Panel() {
     setBusy(true);
     setFormError("");
     try {
-      await saveBlob(id, file);
+      const url = await saveBlob(id, file);
       setDraft((current) => ({
         ...current,
-        files: [...(current.files || []), { id, name: file.name, kind }],
+        files: [...(current.files || []), { id, name: file.name, kind, url: url || mediaUrl(id) }],
       }));
     } catch {
       setFormError("No se pudo guardar el archivo.");
@@ -209,8 +222,8 @@ export function Panel() {
           <p className="kicker">Panel del estudio</p>
           <h1>Secciones y publicaciones</h1>
           <p className="lede">
-            Cada proyecto queda en una sección. Podés sumar imagen, video, GIF o FBX. Se guarda en
-            este navegador.
+            Cada proyecto queda en una sección. Podés sumar imagen, video, GIF o FBX. Los cambios
+            se publican para todos.
           </p>
         </div>
         <div className="row-actions">

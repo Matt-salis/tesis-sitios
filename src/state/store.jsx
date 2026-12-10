@@ -1,18 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SEED } from "../data/seed";
+import { fetchCms, saveCms } from "../lib/cmsApi";
 
-const CMS_KEY = "zigzag-cms-v2";
 const CmsContext = createContext(null);
-
-function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-}
 
 function slug(value) {
   const base = value
@@ -28,61 +18,87 @@ function uid() {
   return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 }
 
+function isValidCms(data) {
+  return data && Array.isArray(data.sections) && data.sections.length > 0 && Array.isArray(data.posts);
+}
+
 export function AppState({ children }) {
-  const [cms, setCms] = useState(() => {
-    const saved = readJson(CMS_KEY, null);
-    if (saved?.sections?.length && Array.isArray(saved.posts)) return saved;
-    return structuredClone(SEED);
-  });
+  const [cms, setCms] = useState(() => structuredClone(SEED));
+  const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState("");
 
-  const commitCms = useCallback((next) => {
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const remote = await fetchCms();
+        if (!alive) return;
+        if (isValidCms(remote) && !remote.empty) {
+          setCms({ sections: remote.sections, posts: remote.posts });
+          setStorageError("");
+        } else {
+          const seed = structuredClone(SEED);
+          setCms(seed);
+          await saveCms(seed);
+        }
+      } catch {
+        if (!alive) return;
+        setStorageError("No se pudo conectar con el portfolio compartido. Se muestran los ejemplos.");
+      } finally {
+        if (alive) setReady(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const commitCms = useCallback(async (next) => {
+    setCms(next);
     try {
-      localStorage.setItem(CMS_KEY, JSON.stringify(next));
+      await saveCms(next);
       setStorageError("");
     } catch {
-      setStorageError(
-        "No hay espacio en el navegador. Usá una imagen más chica o borrá una publicación.",
-      );
+      setStorageError("No se pudo guardar en el portfolio compartido. Revisá la conexión e intentá de nuevo.");
     }
-    setCms(next);
   }, []);
 
   const cmsApi = useMemo(
     () => ({
       sections: cms.sections,
       posts: cms.posts,
+      ready,
       storageError,
-      addSection(name, blurb) {
+      async addSection(name, blurb) {
         const clean = name.trim();
         if (!clean) return false;
         let id = slug(clean);
         if (cms.sections.some((section) => section.id === id)) {
           id = `${id}-${Math.random().toString(36).slice(2, 5)}`;
         }
-        commitCms({
+        await commitCms({
           ...cms,
           sections: [...cms.sections, { id, name: clean, blurb: blurb.trim() }],
         });
         return true;
       },
       updateSection(id, patch) {
-        commitCms({
+        return commitCms({
           ...cms,
           sections: cms.sections.map((section) =>
             section.id === id ? { ...section, ...patch } : section,
           ),
         });
       },
-      deleteSection(id) {
+      async deleteSection(id) {
         if (cms.posts.some((post) => post.sectionId === id)) return false;
-        commitCms({
+        await commitCms({
           ...cms,
           sections: cms.sections.filter((section) => section.id !== id),
         });
         return true;
       },
-      savePost(draft) {
+      async savePost(draft) {
         const post = {
           ...draft,
           id: draft.id || uid(),
@@ -94,17 +110,17 @@ export function AppState({ children }) {
         const posts = exists
           ? cms.posts.map((item) => (item.id === post.id ? post : item))
           : [post, ...cms.posts];
-        commitCms({ ...cms, posts });
+        await commitCms({ ...cms, posts });
         return post.id;
       },
       deletePost(id) {
-        commitCms({ ...cms, posts: cms.posts.filter((post) => post.id !== id) });
+        return commitCms({ ...cms, posts: cms.posts.filter((post) => post.id !== id) });
       },
       reset() {
-        commitCms(structuredClone(SEED));
+        return commitCms(structuredClone(SEED));
       },
     }),
-    [cms, storageError, commitCms],
+    [cms, ready, storageError, commitCms],
   );
 
   return <CmsContext.Provider value={cmsApi}>{children}</CmsContext.Provider>;

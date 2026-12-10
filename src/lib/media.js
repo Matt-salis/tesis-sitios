@@ -1,52 +1,4 @@
-const DB_NAME = "zigzag-media-v1";
-const STORE = "files";
-
-function openDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function run(mode, work) {
-  return openDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const result = work(tx.objectStore(STORE));
-        tx.oncomplete = () => resolve(result?.result ?? result);
-        tx.onerror = () => reject(tx.error);
-      }),
-  );
-}
-
-export function saveBlob(id, blob) {
-  return run("readwrite", (store) => store.put(blob, id));
-}
-
-export function loadBlob(id) {
-  return openDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readonly");
-        const request = tx.objectStore(STORE).get(id);
-        request.onsuccess = () => resolve(request.result || null);
-        request.onerror = () => reject(request.error);
-      }),
-  );
-}
-
-export function removeBlob(id) {
-  return run("readwrite", (store) => store.delete(id));
-}
-
-export function clearMedia() {
-  return run("readwrite", (store) => store.clear());
-}
+import { CMS_API, CMS_WRITE_KEY, mediaUrl } from "./cmsApi";
 
 export function kindOf(file) {
   const name = file.name.toLowerCase();
@@ -54,4 +6,41 @@ export function kindOf(file) {
   if (file.type.startsWith("video/") || name.endsWith(".mp4") || name.endsWith(".webm")) return "video";
   if (name.endsWith(".fbx")) return "fbx";
   return "";
+}
+
+export async function saveBlob(id, blob) {
+  const response = await fetch(mediaUrl(id), {
+    method: "PUT",
+    headers: {
+      "Content-Type": blob.type || "application/octet-stream",
+      "X-ZigZag-Key": CMS_WRITE_KEY,
+    },
+    body: blob,
+  });
+  if (!response.ok) throw new Error("No se pudo subir el archivo.");
+  return mediaUrl(id);
+}
+
+export async function loadBlob(id) {
+  const response = await fetch(mediaUrl(id));
+  if (!response.ok) return null;
+  return response.blob();
+}
+
+export async function removeBlob(id) {
+  const response = await fetch(mediaUrl(id), {
+    method: "DELETE",
+    headers: { "X-ZigZag-Key": CMS_WRITE_KEY },
+  });
+  if (!response.ok && response.status !== 404) {
+    throw new Error("No se pudo borrar el archivo.");
+  }
+}
+
+export async function clearMedia() {
+  const response = await fetch(`${CMS_API}/media`, {
+    method: "DELETE",
+    headers: { "X-ZigZag-Key": CMS_WRITE_KEY },
+  });
+  if (!response.ok) throw new Error("No se pudo limpiar los archivos.");
 }
