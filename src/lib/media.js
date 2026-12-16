@@ -3,6 +3,17 @@ import { CMS_API, CMS_WRITE_KEY, mediaUrl } from "./cmsApi";
 export function kindOf(file) {
   const name = file.name.toLowerCase();
   if (file.type === "image/gif" || name.endsWith(".gif")) return "gif";
+  if (
+    file.type === "image/jpeg" ||
+    file.type === "image/png" ||
+    file.type === "image/webp" ||
+    name.endsWith(".jpg") ||
+    name.endsWith(".jpeg") ||
+    name.endsWith(".png") ||
+    name.endsWith(".webp")
+  ) {
+    return "image";
+  }
   if (file.type.startsWith("video/") || name.endsWith(".mp4") || name.endsWith(".webm")) return "video";
   if (name.endsWith(".fbx")) return "fbx";
   return "";

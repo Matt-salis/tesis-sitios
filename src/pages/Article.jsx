@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect } from "react";
 import { Accent } from "../components/Accent";
-import { ProjectMedia } from "../components/ProjectMedia";
+import { ProjectFiles } from "../components/ProjectMedia";
 import { formatDate, paragraphs, plainTitle } from "../lib/format";
 import { useCms } from "../state/store";
 
@@ -45,13 +45,7 @@ export function Article() {
           <img src={post.image} alt="" />
         </figure>
       )}
-      {(post.files || []).length > 0 && (
-        <div className="project-files">
-          {post.files.map((file) => (
-            <ProjectMedia key={file.id} file={file} />
-          ))}
-        </div>
-      )}
+      {(post.files || []).length > 0 && <ProjectFiles files={post.files} />}
       {paragraphs(post.body).map((part, index) => (
         <p key={`${post.id}-${index}`}>{part}</p>
       ))}

@@ -729,7 +729,7 @@ textarea { resize: vertical; }
   cursor: pointer;
 }
 .reel {
-  height: 190vh;
+  height: 260vh;
   margin-left: -88px;
   width: calc(100% + 88px);
 }
@@ -738,9 +738,7 @@ textarea { resize: vertical; }
   position: relative;
   height: 100vh;
   overflow: hidden;
-  background: #1a1a1a;
-  display: grid;
-  align-content: center;
+  background: #0e0e0e;
 }
 .reel-pin.fixed, .depth-pin.fixed {
   position: fixed;
@@ -755,22 +753,51 @@ textarea { resize: vertical; }
   bottom: 0;
   width: 100%;
 }
-.reel-pin .kicker { position: absolute; top: 28px; left: 108px; color: var(--gold); }
+.reel-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.reel-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  will-change: transform;
+}
+.reel-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  background: #0e0e0e;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  will-change: opacity;
+}
+.reel-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(10, 10, 10, 0.2);
+  pointer-events: none;
+}
 .reel-word {
+  position: relative;
   margin: 0;
   width: max-content;
-  font-size: 20vw;
+  font-size: clamp(72px, 22vw, 280px);
   font-weight: 700;
-  letter-spacing: -0.06em;
-  line-height: 0.8;
+  letter-spacing: -0.07em;
+  line-height: 0.78;
   white-space: nowrap;
-  color: transparent;
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #fff;
+  will-change: transform;
 }
 .depth { position: relative; }
 .depth-pin {
@@ -780,7 +807,7 @@ textarea { resize: vertical; }
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 16px;
+  gap: 18px;
   background: var(--paper);
 }
 .depth-head { text-align: center; }
@@ -788,15 +815,17 @@ textarea { resize: vertical; }
 .depth-scene {
   position: relative;
   width: min(100%, 1100px);
-  height: 390px;
-  perspective: 1200px;
+  height: 430px;
+  perspective: 1600px;
+  perspective-origin: 50% 45%;
+  transform-style: preserve-3d;
 }
 .depth-card {
   position: absolute;
   left: 50%;
-  top: 24px;
-  width: min(300px, 72vw);
-  margin-left: -150px;
+  top: 36px;
+  width: min(320px, 74vw);
+  margin-left: -160px;
   border: 0;
   padding: 0;
   background: white;
@@ -804,9 +833,93 @@ textarea { resize: vertical; }
   text-align: left;
   cursor: pointer;
   box-shadow: 12px 12px 0 var(--gold);
+  transform-style: preserve-3d;
+  will-change: transform, filter, opacity;
+  transition: box-shadow 180ms ease;
 }
-.depth-card img { width: 100%; height: 210px; object-fit: cover; background: white; }
+.depth-card:hover { box-shadow: 16px 16px 0 var(--red); }
+.depth-card img { width: 100%; height: 220px; object-fit: cover; background: white; }
 .depth-card span { display: block; padding: 12px 14px 16px; font-weight: 700; font-size: 20px; }
+.nosotros { padding-bottom: 64px; }
+.nosotros-head { max-width: 720px; margin-bottom: 36px; }
+.nosotros-grid { display: grid; gap: 42px; }
+.nosotros-card {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+}
+.nosotros-card:nth-child(even) { grid-template-columns: 0.85fr 1.15fr; }
+.nosotros-card:nth-child(even) .nosotros-media { order: 2; }
+.nosotros-media {
+  position: relative;
+  background: #111;
+  min-height: 280px;
+}
+.nosotros-media img,
+.nosotros-video {
+  display: block;
+  width: 100%;
+  height: min(52vh, 460px);
+  object-fit: cover;
+  background: #111;
+}
+.nosotros-media .sq-gold { left: -10px; top: -10px; }
+.nosotros-media .sq-red { right: -10px; bottom: -10px; }
+.nosotros-copy { display: grid; gap: 12px; align-content: start; }
+.nosotros-copy h2 { font-size: clamp(28px, 3.4vw, 42px); margin: 0; }
+.nosotros-foot { margin-top: 48px; }
+.carousel {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+}
+.carousel-track {
+  display: flex;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.carousel-track img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: min(56vh, 520px);
+  object-fit: cover;
+}
+.carousel-nav {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.carousel-nav button {
+  pointer-events: auto;
+  border: 0;
+  background: rgba(255,255,255,0.92);
+  color: var(--ink);
+  width: 40px;
+  height: 40px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+.carousel-dots button {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(255,255,255,0.45);
+  padding: 0;
+  cursor: pointer;
+}
+.carousel-dots button.on { background: var(--gold); }
 .work-pop {
   position: fixed;
   z-index: 42;
@@ -835,14 +948,27 @@ textarea { resize: vertical; }
 
 @media (max-width: 900px) {
   .reel { margin-left: 0; width: 100%; }
-  .reel-pin .kicker { left: 20px; }
   .work-pop { grid-template-columns: 1fr; }
+  .nosotros-card,
+  .nosotros-card:nth-child(even) {
+    grid-template-columns: 1fr;
+  }
+  .nosotros-card:nth-child(even) .nosotros-media { order: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reel { height: auto; }
   .reel-pin { position: relative; height: 70vh; }
   .reel-word { transform: none !important; }
+  .reel-video { transform: none !important; }
   .depth { height: auto !important; }
   .depth-pin { position: relative; height: auto; overflow: visible; }
-  .depth-card { position: relative !important; left: auto; margin: 0 0 16px; transform: none !important; opacity: 1 !important; }
+  .depth-card {
+    position: relative !important;
+    left: auto;
+    margin: 0 0 16px;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .carousel-track { transition: none; }
 }

@@ -5,6 +5,7 @@ import { Shell } from "../components/Shell";
 import { Article } from "../pages/Article";
 import { Home } from "../pages/Home";
 import { Missing } from "../pages/Missing";
+import { Nosotros } from "../pages/Nosotros";
 import { Panel } from "../pages/Panel";
 import { Studio } from "../pages/Studio";
 import { AppState } from "../state/store";
@@ -17,6 +18,7 @@ createRoot(document.getElementById("root")).render(
         <Routes>
           <Route element={<Shell />}>
             <Route path="/" element={<Home />} />
+            <Route path="/nosotros" element={<Nosotros />} />
             <Route path="/portfolio" element={<Studio />} />
             <Route path="/proyecto/:postId" element={<Article />} />
             <Route path="/nota/:postId" element={<Article />} />

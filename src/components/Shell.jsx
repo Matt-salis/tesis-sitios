@@ -11,6 +11,7 @@ export function Shell() {
     if (pathname.startsWith("/nota/") || pathname.startsWith("/proyecto/")) return;
     if (isPanel) document.title = "ZigZag — Panel";
     else if (pathname.startsWith("/portfolio")) document.title = "ZigZag — Portfolio";
+    else if (pathname.startsWith("/nosotros")) document.title = "ZigZag — Nosotros";
     else document.title = "ZigZag — Estudio";
   }, [pathname, isPanel]);
 
@@ -27,6 +28,7 @@ export function Shell() {
             <NavLink to="/" end>
               Estudio
             </NavLink>
+            <NavLink to="/nosotros">Nosotros</NavLink>
             <NavLink to="/portfolio">Portfolio</NavLink>
             <NavLink to="/panel">Panel</NavLink>
           </nav>

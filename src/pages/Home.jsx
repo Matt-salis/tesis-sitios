@@ -44,6 +44,7 @@ export function Home() {
   const reelRef = useRef(null);
   const depthRef = useRef(null);
   const wordRef = useRef(null);
+  const videoRef = useRef(null);
   const reel = usePin(reelRef);
   const depth = usePin(depthRef);
   const reelProgress = reel.progress;
@@ -51,18 +52,34 @@ export function Home() {
   const [shift, setShift] = useState(0);
   const [preview, setPreview] = useState(null);
   const posts = cms.posts.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const reduce =
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 0–0.55: palabra atraviesa; 0.55–1: zoom entra al video a pantalla completa
+  const slidePhase = Math.min(1, reelProgress / 0.55);
+  const zoomPhase = Math.max(0, (reelProgress - 0.55) / 0.45);
+  const wordOpacity = 1 - Math.min(1, zoomPhase * 1.35);
+  const videoScale = 1 + zoomPhase * 1.35;
 
   useEffect(() => {
     const word = wordRef.current;
     if (!word) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
       setShift(0);
       return;
     }
     const travel = word.offsetWidth + window.innerWidth;
-    setShift(window.innerWidth * 0.72 - reelProgress * travel);
-  }, [reelProgress]);
+    setShift(window.innerWidth * 0.72 - slidePhase * travel);
+  }, [slidePhase, reduce]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const play = () => video.play().catch(() => {});
+    play();
+    video.addEventListener("loadeddata", play);
+    return () => video.removeEventListener("loadeddata", play);
+  }, []);
 
   useEffect(() => {
     if (!preview) return undefined;
@@ -79,21 +96,40 @@ export function Home() {
     <>
       <section className="reel" ref={reelRef}>
         <div className={`reel-pin ${reel.mode}`}>
-          <p className="kicker">Reel</p>
-          <h1
-            ref={wordRef}
-            className="reel-word"
-            style={{
-              transform: `translate3d(${shift}px, 0, 0)`,
-              backgroundImage: `url(${asset("zigzag/reel.gif")})`,
-            }}
-          >
-            manifiesto
-          </h1>
+          <div className="reel-stage">
+            <video
+              ref={videoRef}
+              className="reel-video"
+              src={asset("zigzag/manifiesto.mp4")}
+              muted
+              loop
+              playsInline
+              autoPlay
+              style={{
+                transform: `scale(${reduce ? 1 : videoScale})`,
+              }}
+            />
+            <div
+              className="reel-mask"
+              style={{ opacity: reduce ? 1 : wordOpacity }}
+              aria-hidden={zoomPhase > 0.92}
+            >
+              <h1
+                ref={wordRef}
+                className="reel-word"
+                style={{
+                  transform: `translate3d(${shift}px, 0, 0)`,
+                }}
+              >
+                dispersión
+              </h1>
+            </div>
+            <div className="reel-veil" style={{ opacity: reduce ? 0 : Math.max(0, 0.2 - zoomPhase) }} aria-hidden="true" />
+          </div>
         </div>
       </section>
 
-      <section className="depth" ref={depthRef} style={{ height: `${Math.max(posts.length, 1) * 70}vh` }}>
+      <section className="depth" ref={depthRef} style={{ height: `${Math.max(posts.length, 1) * 85}vh` }}>
         <div className={`depth-pin ${depth.mode}`}>
           <div className="depth-head">
             <p className="kicker">Portfolio</p>
@@ -105,15 +141,19 @@ export function Home() {
             {posts.map((post, index) => {
               const offset = index - depthProgress * Math.max(posts.length - 1, 1);
               const distance = Math.abs(offset);
+              const blur = Math.min(14, distance * 7);
+              const scale = 0.55 + Math.max(0, 1 - distance) * 0.45;
+              const z = -distance * 420;
               return (
                 <button
                   key={post.id}
                   type="button"
                   className="depth-card"
                   style={{
-                    transform: `translate3d(${offset * 280}px, 0, ${-distance * 160}px) scale(${1 - Math.min(0.28, distance * 0.12)})`,
-                    opacity: Math.max(0.35, 1 - distance * 0.22),
-                    zIndex: 20 - Math.round(distance * 4),
+                    transform: `translate3d(${offset * 340}px, ${distance * 18}px, ${z}px) scale(${scale})`,
+                    opacity: Math.max(0.15, 1 - distance * 0.35),
+                    filter: `blur(${blur}px)`,
+                    zIndex: 40 - Math.round(distance * 8),
                   }}
                   onClick={() => setPreview(post)}
                 >

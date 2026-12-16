@@ -153,27 +153,33 @@ export function Panel() {
   }
 
   async function onMedia(event) {
-    const file = event.target.files?.[0];
+    const selected = [...(event.target.files || [])];
     event.target.value = "";
-    if (!file || !draft) return;
-    const kind = kindOf(file);
-    if (!kind) {
-      setFormError("Subí un video MP4 o WebM, un GIF o un FBX.");
-      return;
-    }
-    if (file.size > 45 * 1024 * 1024) {
-      setFormError("El archivo pesa más de 45 MB.");
-      return;
-    }
-    const id = `${kind}-${Math.random().toString(36).slice(2, 8)}`;
+    if (!selected.length || !draft) return;
     setBusy(true);
     setFormError("");
     try {
-      const url = await saveBlob(id, file);
-      setDraft((current) => ({
-        ...current,
-        files: [...(current.files || []), { id, name: file.name, kind, url: url || mediaUrl(id) }],
-      }));
+      const added = [];
+      for (const file of selected) {
+        const kind = kindOf(file);
+        if (!kind) {
+          setFormError("Subí imágenes, video MP4/WebM, GIF o FBX.");
+          continue;
+        }
+        if (file.size > 45 * 1024 * 1024) {
+          setFormError("Hay un archivo de más de 45 MB.");
+          continue;
+        }
+        const id = `${kind}-${Math.random().toString(36).slice(2, 8)}`;
+        const url = await saveBlob(id, file);
+        added.push({ id, name: file.name, kind, url: url || mediaUrl(id) });
+      }
+      if (added.length) {
+        setDraft((current) => ({
+          ...current,
+          files: [...(current.files || []), ...added],
+        }));
+      }
     } catch {
       setFormError("No se pudo guardar el archivo.");
     } finally {
@@ -222,8 +228,8 @@ export function Panel() {
           <p className="kicker">Panel del estudio</p>
           <h1>Secciones y publicaciones</h1>
           <p className="lede">
-            Cada proyecto queda en una sección. Podés sumar imagen, video, GIF o FBX. Los cambios
-            se publican para todos.
+            Cada proyecto queda en una sección. Podés sumar portada, carrusel de imágenes, video,
+            GIF o FBX. Los cambios se publican para todos.
           </p>
         </div>
         <div className="row-actions">
@@ -311,9 +317,15 @@ export function Panel() {
                 </button>
               )}
               <label className="drop media-drop">
-                <span>Sumar video, GIF o FBX</span>
-                <input type="file" accept="video/mp4,video/webm,image/gif,.fbx" onChange={onMedia} />
+                <span>Sumar carrusel, video, GIF o FBX</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,.fbx"
+                  onChange={onMedia}
+                />
               </label>
+              <p className="quiet">Varias fotos juntas forman el carrusel del proyecto.</p>
               {(draft.files || []).length > 0 && (
                 <ul className="media-list">
                   {draft.files.map((file) => (
