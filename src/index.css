@@ -141,14 +141,23 @@ main, .foot { position: relative; z-index: 2; }
 
 @media (min-width: 901px) {
   .site { padding-left: 88px; }
+  .site-estudio .top,
+  .site-panel .top {
+    width: calc(100% + 88px);
+    margin-left: -88px;
+    padding-left: 88px;
+  }
 }
 
 .top {
   position: sticky;
   top: 0;
-  z-index: 20;
-  background: rgba(247, 247, 247, 0.94);
-  backdrop-filter: blur(10px);
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  background: rgba(247, 247, 247, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(26, 26, 26, 0.08);
 }
 
