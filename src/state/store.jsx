@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { SEED } from "../data/seed";
+import { NOSOTROS_SEED, SEED } from "../data/seed";
 import { fetchCms, saveCms } from "../lib/cmsApi";
 
 const CmsContext = createContext(null);
+const SITE_POST_ID = "__site__";
 
 function slug(value) {
   const base = value
@@ -16,6 +17,64 @@ function slug(value) {
 
 function uid() {
   return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+}
+
+function defaultNosotros() {
+  return NOSOTROS_SEED.map((piece) => ({ ...piece }));
+}
+
+function packForApi(cms) {
+  const visiblePosts = (cms.posts || []).filter((post) => post.id !== SITE_POST_ID);
+  const sitePost = {
+    id: SITE_POST_ID,
+    sectionId: cms.sections[0]?.id || "identidad",
+    title: "Sitio",
+    excerpt: "",
+    body: JSON.stringify({
+      portadaVideo: cms.portadaVideo || "",
+      nosotros: cms.nosotros || defaultNosotros(),
+    }),
+    image: "",
+    files: [],
+    date: "1970-01-01",
+  };
+  return {
+    sections: cms.sections,
+    posts: [...visiblePosts, sitePost],
+    portadaVideo: cms.portadaVideo || "",
+    nosotros: cms.nosotros || defaultNosotros(),
+  };
+}
+
+function normalizeCms(data) {
+  const base = structuredClone(SEED);
+  if (!data || !Array.isArray(data.sections) || !Array.isArray(data.posts)) return base;
+
+  let portadaVideo = data.portadaVideo || "";
+  let nosotros = Array.isArray(data.nosotros) && data.nosotros.length ? data.nosotros : null;
+  const sitePost = data.posts.find((post) => post.id === SITE_POST_ID);
+  if (sitePost?.body) {
+    try {
+      const parsed = JSON.parse(sitePost.body);
+      if (parsed.portadaVideo) portadaVideo = parsed.portadaVideo;
+      if (Array.isArray(parsed.nosotros) && parsed.nosotros.length) nosotros = parsed.nosotros;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const mergedNosotros = (nosotros || base.nosotros).map((piece) => {
+    const fallback = NOSOTROS_SEED.find((item) => item.id === piece.id) || {};
+    return { ...fallback, ...piece };
+  });
+
+  return {
+    ...base,
+    sections: data.sections,
+    posts: data.posts.filter((post) => post.id !== SITE_POST_ID),
+    portadaVideo,
+    nosotros: mergedNosotros,
+  };
 }
 
 function isValidCms(data) {
@@ -34,12 +93,12 @@ export function AppState({ children }) {
         const remote = await fetchCms();
         if (!alive) return;
         if (isValidCms(remote) && !remote.empty) {
-          setCms({ sections: remote.sections, posts: remote.posts });
+          setCms(normalizeCms(remote));
           setStorageError("");
         } else {
           const seed = structuredClone(SEED);
           setCms(seed);
-          await saveCms(seed);
+          await saveCms(packForApi(seed));
         }
       } catch {
         if (!alive) return;
@@ -56,7 +115,7 @@ export function AppState({ children }) {
   const commitCms = useCallback(async (next) => {
     setCms(next);
     try {
-      await saveCms(next);
+      await saveCms(packForApi(next));
       setStorageError("");
     } catch {
       setStorageError("No se pudo guardar en el portfolio compartido. Revisá la conexión e intentá de nuevo.");
@@ -67,6 +126,8 @@ export function AppState({ children }) {
     () => ({
       sections: cms.sections,
       posts: cms.posts,
+      portadaVideo: cms.portadaVideo || "",
+      nosotros: cms.nosotros || defaultNosotros(),
       ready,
       storageError,
       async addSection(name, blurb) {
@@ -115,6 +176,13 @@ export function AppState({ children }) {
       },
       deletePost(id) {
         return commitCms({ ...cms, posts: cms.posts.filter((post) => post.id !== id) });
+      },
+      saveSite({ portadaVideo, nosotros }) {
+        return commitCms({
+          ...cms,
+          portadaVideo: portadaVideo ?? cms.portadaVideo,
+          nosotros: nosotros ?? cms.nosotros,
+        });
       },
       reset() {
         return commitCms(structuredClone(SEED));

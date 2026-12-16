@@ -21,6 +21,8 @@ export async function saveCms(payload) {
     body: JSON.stringify({
       sections: payload.sections,
       posts: payload.posts,
+      portadaVideo: payload.portadaVideo || "",
+      nosotros: payload.nosotros || [],
     }),
   });
   if (!response.ok) throw new Error("No se pudo guardar el portfolio.");

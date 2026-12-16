@@ -3,7 +3,39 @@ function cover(bg) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
+export const NOSOTROS_SEED = [
+  {
+    id: "reel",
+    kicker: "Reel",
+    title: "El *movimiento* de la marca",
+    body: "Un corte corto que junta tono, ritmo y piezas. Es la entrada rápida a ZigZag: desorden con método.",
+    media: "",
+    mediaKind: "video",
+    defaultAsset: "zigzag/reel.mp4",
+  },
+  {
+    id: "manifiesto",
+    kicker: "Manifiesto",
+    title: "De la *dispersión* nace nuestro *método*",
+    body: "La pieza de manifiesto dice la marca en voz alta. Corre en loop detrás de la palabra en la portada y acá se ve completa.",
+    media: "",
+    mediaKind: "video",
+    defaultAsset: "zigzag/manifiesto.mp4",
+  },
+  {
+    id: "identidad",
+    kicker: "Identidad de marca",
+    title: "En nuestro *desorden* nos entendemos",
+    body: "Rojo que ocupa espacio, ámbar como señal, Barlow para leer y Avallon para destacar. El sistema se reconoce aunque la pieza esté torcida.",
+    media: "",
+    mediaKind: "image",
+    defaultAsset: "isotipo.png",
+  },
+];
+
 export const SEED = {
+  portadaVideo: "",
+  nosotros: NOSOTROS_SEED.map((piece) => ({ ...piece })),
   sections: [
     {
       id: "identidad",

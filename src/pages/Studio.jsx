@@ -28,13 +28,9 @@ export function Studio() {
             Trabajos por <em>sección</em>
           </h1>
           <p className="lede">
-            {section?.blurb ||
-              "Notas de la marca, con foto y texto. Todo lo que ves se puede cargar, editar o borrar desde el panel."}
+            {section?.blurb || "Proyectos y piezas del estudio, organizados por sección."}
           </p>
         </div>
-        <Link className="btn" to="/panel">
-          Cargar proyectos
-        </Link>
       </header>
 
       <div className="chips" role="tablist" aria-label="Secciones">

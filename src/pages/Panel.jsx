@@ -38,6 +38,17 @@ export function Panel() {
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState("trabajos");
+  const [siteDraft, setSiteDraft] = useState(null);
+
+  function openSite() {
+    setTab("sitio");
+    setDraft(null);
+    setSiteDraft({
+      portadaVideo: cms.portadaVideo || "",
+      nosotros: (cms.nosotros || []).map((piece) => ({ ...piece })),
+    });
+  }
 
   function login(event) {
     event.preventDefault();
@@ -201,7 +212,7 @@ export function Panel() {
         <form onSubmit={login}>
           <p className="kicker">Panel</p>
           <h1>Cargar el estudio</h1>
-          <p>Desde acá se administran las secciones y todas sus publicaciones.</p>
+          <p>Editá Nosotros, el portfolio y los archivos del estudio. Los cambios se publican para todos.</p>
           <label>
             Clave
             <input
@@ -215,7 +226,6 @@ export function Panel() {
           <button type="submit" className="btn">
             Entrar
           </button>
-          <p className="quiet">Clave: zigzag</p>
         </form>
       </div>
     );
@@ -226,10 +236,10 @@ export function Panel() {
       <header className="panel-head">
         <div>
           <p className="kicker">Panel del estudio</p>
-          <h1>Secciones y publicaciones</h1>
+          <h1>Contenido editable</h1>
           <p className="lede">
-            Cada proyecto queda en una sección. Podés sumar portada, carrusel de imágenes, video,
-            GIF o FBX. Los cambios se publican para todos.
+            Subí trabajos, carruseles, videos y las piezas de Nosotros. Todo se actualiza en el sitio
+            público.
           </p>
         </div>
         <div className="row-actions">
@@ -242,10 +252,161 @@ export function Panel() {
         </div>
       </header>
 
+      <div className="chips panel-tabs" role="tablist" aria-label="Áreas del panel">
+        <button
+          type="button"
+          className={tab === "trabajos" ? "chip on" : "chip"}
+          onClick={() => {
+            setTab("trabajos");
+            setSiteDraft(null);
+          }}
+        >
+          Trabajos
+        </button>
+        <button type="button" className={tab === "sitio" ? "chip on" : "chip"} onClick={openSite}>
+          Nosotros y portada
+        </button>
+      </div>
+
       {message && <p className="notice">{message}</p>}
       {cms.storageError && <p className="form-error">{cms.storageError}</p>}
 
-      {draft ? (
+      {tab === "sitio" && siteDraft ? (
+        <form
+          className="editor site-editor"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setBusy(true);
+            try {
+              await cms.saveSite(siteDraft);
+              setMessage("Nosotros y portada actualizados para todos.");
+            } catch {
+              setFormError("No se pudo guardar el sitio.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <div className="editor-head">
+            <h2>Nosotros y portada</h2>
+            <button className="btn" type="submit" disabled={busy}>
+              Guardar sitio
+            </button>
+          </div>
+          <div className="stack site-block">
+            <h3>Video de portada</h3>
+            <p className="quiet">Se ve a través de la palabra “dispersión” y termina a pantalla completa.</p>
+            <label className="drop media-drop">
+              <span>{siteDraft.portadaVideo ? "Reemplazar video de portada" : "Subir video de portada"}</span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  if (file.size > 45 * 1024 * 1024) {
+                    setFormError("El video pesa más de 45 MB.");
+                    return;
+                  }
+                  setBusy(true);
+                  setFormError("");
+                  try {
+                    const id = `portada-${Date.now().toString(36)}`;
+                    const url = await saveBlob(id, file);
+                    setSiteDraft((current) => ({ ...current, portadaVideo: url || mediaUrl(id) }));
+                  } catch {
+                    setFormError("No se pudo subir el video.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            </label>
+            {siteDraft.portadaVideo && (
+              <video className="site-preview" src={siteDraft.portadaVideo} controls muted playsInline />
+            )}
+          </div>
+          {siteDraft.nosotros.map((piece, index) => (
+            <div key={piece.id} className="stack site-block">
+              <h3>{piece.kicker}</h3>
+              <label>
+                Título
+                <input
+                  value={piece.title}
+                  onChange={(event) => {
+                    const title = event.target.value;
+                    setSiteDraft((current) => {
+                      const nosotros = current.nosotros.map((item, i) =>
+                        i === index ? { ...item, title } : item,
+                      );
+                      return { ...current, nosotros };
+                    });
+                  }}
+                />
+              </label>
+              <label>
+                Texto
+                <textarea
+                  rows={4}
+                  value={piece.body}
+                  onChange={(event) => {
+                    const body = event.target.value;
+                    setSiteDraft((current) => {
+                      const nosotros = current.nosotros.map((item, i) =>
+                        i === index ? { ...item, body } : item,
+                      );
+                      return { ...current, nosotros };
+                    });
+                  }}
+                />
+              </label>
+              <label className="drop media-drop">
+                <span>
+                  {piece.mediaKind === "image" ? "Subir imagen" : "Subir video"} de {piece.kicker}
+                </span>
+                <input
+                  type="file"
+                  accept={piece.mediaKind === "image" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm"}
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (file.size > 45 * 1024 * 1024) {
+                      setFormError("El archivo pesa más de 45 MB.");
+                      return;
+                    }
+                    setBusy(true);
+                    setFormError("");
+                    try {
+                      const id = `nosotros-${piece.id}-${Date.now().toString(36)}`;
+                      const url = await saveBlob(id, file);
+                      setSiteDraft((current) => {
+                        const nosotros = current.nosotros.map((item, i) =>
+                          i === index ? { ...item, media: url || mediaUrl(id) } : item,
+                        );
+                        return { ...current, nosotros };
+                      });
+                    } catch {
+                      setFormError("No se pudo subir el archivo.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              </label>
+              {piece.media &&
+                (piece.mediaKind === "image" ? (
+                  <img className="site-preview" src={piece.media} alt="" />
+                ) : (
+                  <video className="site-preview" src={piece.media} controls muted playsInline />
+                ))}
+            </div>
+          ))}
+          {busy && <p className="quiet">Procesando…</p>}
+          {formError && <p className="form-error">{formError}</p>}
+        </form>
+      ) : draft ? (
         <form className="editor" onSubmit={savePost}>
           <div className="editor-head">
             <h2>{draft.id ? "Editar publicación" : "Nueva publicación"}</h2>

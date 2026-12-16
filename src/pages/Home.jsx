@@ -79,7 +79,7 @@ export function Home() {
     play();
     video.addEventListener("loadeddata", play);
     return () => video.removeEventListener("loadeddata", play);
-  }, []);
+  }, [cms.portadaVideo]);
 
   useEffect(() => {
     if (!preview) return undefined;
@@ -100,7 +100,7 @@ export function Home() {
             <video
               ref={videoRef}
               className="reel-video"
-              src={asset("zigzag/manifiesto.mp4")}
+              src={cms.portadaVideo || asset("zigzag/manifiesto.mp4")}
               muted
               loop
               playsInline

@@ -39,7 +39,15 @@ export default {
       if (!Array.isArray(body.sections) || !Array.isArray(body.posts)) {
         return json({ error: "invalid" }, 400);
       }
-      await env.CMS.put(CMS_KEY, JSON.stringify({ sections: body.sections, posts: body.posts }));
+      await env.CMS.put(
+        CMS_KEY,
+        JSON.stringify({
+          sections: body.sections,
+          posts: body.posts,
+          portadaVideo: body.portadaVideo || "",
+          nosotros: Array.isArray(body.nosotros) ? body.nosotros : [],
+        }),
+      );
       return json({ ok: true });
     }
 

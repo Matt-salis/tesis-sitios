@@ -869,6 +869,20 @@ textarea { resize: vertical; }
 .nosotros-copy { display: grid; gap: 12px; align-content: start; }
 .nosotros-copy h2 { font-size: clamp(28px, 3.4vw, 42px); margin: 0; }
 .nosotros-foot { margin-top: 48px; }
+.panel-tabs { margin: 8px 0 22px; }
+.site-editor { display: grid; gap: 22px; }
+.site-block {
+  background: white;
+  padding: 18px;
+  border-left: 6px solid var(--gold);
+}
+.site-block h3 { margin: 0; font-size: 22px; }
+.site-preview {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  background: #111;
+}
 .carousel {
   position: relative;
   overflow: hidden;
