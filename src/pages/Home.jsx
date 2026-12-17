@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Accent } from "../components/Accent";
+import { MediaPlayer } from "../components/MediaPlayer";
 import { WorkPreview } from "../components/WorkPreview";
 import { asset } from "../lib/asset";
 import { useCms } from "../state/store";
@@ -47,29 +48,42 @@ const FLOATS = [
   { x: 8, y: -36, size: 18, color: "var(--pink)", rot: 6 },
 ];
 
+function pieceMedia(cms, id, fallback) {
+  const piece = (cms.nosotros || []).find((item) => item.id === id);
+  if (piece?.media) return piece.media;
+  return asset(fallback);
+}
+
 export function Home() {
   const cms = useCms();
   const reelRef = useRef(null);
   const depthRef = useRef(null);
   const wordRef = useRef(null);
   const videoRef = useRef(null);
+  const reelClipRef = useRef(null);
   const reel = usePin(reelRef);
   const depth = usePin(depthRef);
   const reelProgress = reel.progress;
   const depthProgress = depth.progress;
   const [shift, setShift] = useState(0);
   const [preview, setPreview] = useState(null);
+  const [player, setPlayer] = useState(null);
   const posts = cms.posts.slice().sort((a, b) => b.date.localeCompare(a.date));
   const reduce =
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 0–0.48 slide + letter stretch · 0.48–0.82 zoom into video · 0.82–1 hold fullscreen + bridge
+  const manifestoSrc = useMemo(
+    () => cms.portadaVideo || pieceMedia(cms, "manifiesto", "zigzag/manifiesto.mp4"),
+    [cms],
+  );
+  const reelSrc = useMemo(() => pieceMedia(cms, "reel", "zigzag/reel.mp4"), [cms]);
+
   const slidePhase = Math.min(1, reelProgress / 0.48);
   const zoomPhase = Math.max(0, Math.min(1, (reelProgress - 0.48) / 0.34));
   const bridgePhase = Math.max(0, (reelProgress - 0.82) / 0.18);
   const wordOpacity = 1 - Math.min(1, zoomPhase * 1.25);
   const wordScale = 1 + slidePhase * 0.18 + zoomPhase * 1.6;
-  const wordTracking = -0.07 - zoomPhase * 0.04;
+  const wordTracking = -0.04 - zoomPhase * 0.03;
   const videoScale = 1 + zoomPhase * 1.55;
   const maskFade = Math.max(0, 1 - zoomPhase * 1.15);
 
@@ -91,7 +105,16 @@ export function Home() {
     play();
     video.addEventListener("loadeddata", play);
     return () => video.removeEventListener("loadeddata", play);
-  }, [cms.portadaVideo]);
+  }, [manifestoSrc]);
+
+  useEffect(() => {
+    const video = reelClipRef.current;
+    if (!video) return;
+    const play = () => video.play().catch(() => {});
+    play();
+    video.addEventListener("loadeddata", play);
+    return () => video.removeEventListener("loadeddata", play);
+  }, [reelSrc]);
 
   useEffect(() => {
     if (!preview) return undefined;
@@ -114,7 +137,7 @@ export function Home() {
             <video
               ref={videoRef}
               className="reel-video"
-              src={cms.portadaVideo || asset("zigzag/manifiesto.mp4")}
+              src={manifestoSrc}
               muted
               loop
               playsInline
@@ -131,7 +154,7 @@ export function Home() {
                   opacity: reduce ? 1 : wordOpacity,
                 }}
               >
-                dispersión
+                DISPERSIÓN
               </h1>
             </div>
             <p
@@ -150,12 +173,46 @@ export function Home() {
               <p className="reel-bridge-line">
                 De la <em>dispersión</em> nace nuestro <em>método</em>
               </p>
-              <Link className="btn gold" to="/nosotros#manifiesto">
-                Ver el manifiesto
-              </Link>
+              <button
+                type="button"
+                className="btn gold play-btn"
+                onClick={() => setPlayer({ src: manifestoSrc, title: "Manifiesto", kind: "video" })}
+              >
+                ▶ Ver el manifiesto
+              </button>
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="home-reel wrap">
+        <div className="home-reel-copy">
+          <p className="kicker">Reel</p>
+          <h2>
+            El movimiento de la <em>marca</em>
+          </h2>
+          <p className="lede">
+            El reel del estudio. Reproduclo acá, en grande, sin ir a otra sección.
+          </p>
+          <button
+            type="button"
+            className="btn play-btn"
+            onClick={() => setPlayer({ src: reelSrc, title: "Reel", kind: "video" })}
+          >
+            ▶ Reproducir reel
+          </button>
+        </div>
+        <button
+          type="button"
+          className="home-reel-stage"
+          onClick={() => setPlayer({ src: reelSrc, title: "Reel", kind: "video" })}
+          aria-label="Reproducir reel"
+        >
+          <video ref={reelClipRef} src={reelSrc} muted loop playsInline autoPlay />
+          <span className="play-badge" aria-hidden="true">
+            ▶
+          </span>
+        </button>
       </section>
 
       <section className="depth" ref={depthRef} style={{ height: `${Math.max(posts.length, 3) * 95}vh` }}>
@@ -240,6 +297,12 @@ export function Home() {
       </section>
 
       <WorkPreview post={preview} section={section} onClose={() => setPreview(null)} />
+      <MediaPlayer
+        src={player?.src}
+        title={player?.title}
+        kind={player?.kind}
+        onClose={() => setPlayer(null)}
+      />
     </>
   );
 }
